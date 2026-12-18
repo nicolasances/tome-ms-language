@@ -4,6 +4,7 @@ import { StartPracticeSession } from "../../../src/dlg/practiceSessions/StartPra
 import { Exercise } from "../../../src/model/Exercise";
 import { Module } from "../../../src/model/Module";
 import { RungCoverage, UserModuleProgress } from "../../../src/model/UserModuleProgress";
+import { withVocabularyCollection, makeVerbItem } from "../../helpers/withVocabularyCollection";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -70,6 +71,9 @@ function makeMockConfig(moduleBSON: any, exerciseBSONs: any[], progressBSON: any
             find: (_filter: any) => ({ toArray: async () => [] }),
         },
         userGrammarProgress: {
+            find: (_filter: any) => ({ toArray: async () => [] }),
+        },
+        vocabulary: {
             find: (_filter: any) => ({ toArray: async () => [] }),
         },
         practiceSessions: {
@@ -481,5 +485,18 @@ describe("StartPracticeSession.do", () => {
             assert.isString(ex.prompt, "exercise must have a prompt");
             assert.isString(ex.answer, "exercise must have an answer");
         }
+    });
+
+    it("populates promptTranslation with the verb gloss for conjugation drills", async () => {
+
+        const mod = makeModule({ practiceSessionSize: 1 });
+        const drill = new Exercise({ id: "ex-cd", moduleId: "mod-1", type: "conjugation_drill", prompt: "at nå til enighed | present tense | de", answer: "når til enighed", vocabularyItemId: "v-1", grammarConceptId: null });
+        const progress = makeProgress({ currentRung: 2, rungCoverage: [new RungCoverage({ rung: 1, itemIds: [], completedAt: "2026-06-02T09:00:00.000Z" })] });
+        const config = withVocabularyCollection(makeMockConfig(mod.toBSON(), [drill.toBSON()], progress.toBSON()), [makeVerbItem("v-1", "to reach an agreement")]);
+        const delegate = new StartPracticeSession({} as any, config);
+
+        const result = await delegate.do({ userId: "user-1", moduleId: "mod-1" }, { userId: "user-1" } as any);
+
+        assert.equal(result.exercises[0].promptTranslation, "to reach an agreement");
     });
 });

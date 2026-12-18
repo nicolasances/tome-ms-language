@@ -4,6 +4,7 @@ import { StartModuleTest } from "../../../src/dlg/moduleTests/StartModuleTest";
 import { Exercise } from "../../../src/model/Exercise";
 import { Module } from "../../../src/model/Module";
 import { UserModuleProgress, TestAttemptRecord } from "../../../src/model/UserModuleProgress";
+import { withVocabularyCollection, makeVerbItem } from "../../helpers/withVocabularyCollection";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -389,5 +390,17 @@ describe("StartModuleTest.do", () => {
         assert.equal(result.exercises.length, 20, "must return exactly 20 exercises");
         assert.equal(translationCount, 3, "must use all 3 available translation_active exercises");
         assert.equal(uniqueIds.size, 20, "must not repeat exercises");
+    });
+
+    it("populates promptTranslation with the verb gloss for conjugation drills", async () => {
+
+        const mod = makeModule();
+        const drill = new Exercise({ id: "ex-cd", moduleId: "mod-1", type: "conjugation_drill", prompt: "at nå til enighed | present tense | de", answer: "når til enighed", vocabularyItemId: "v-1", grammarConceptId: null });
+        const config = withVocabularyCollection(makeMockConfig(mod.toBSON(), [drill.toBSON()], makeProgress().toBSON()), [makeVerbItem("v-1", "to reach an agreement")]);
+        const delegate = new StartModuleTest({} as any, config);
+
+        const result = await delegate.do({ userId: "user-1", moduleId: "mod-1", now: new Date("2026-06-11T14:00:00.000Z") }, {} as any);
+
+        assert.equal(result.exercises[0].promptTranslation, "to reach an agreement");
     });
 });

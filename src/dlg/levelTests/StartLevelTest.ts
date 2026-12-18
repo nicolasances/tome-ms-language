@@ -12,6 +12,8 @@ import { UserModuleProgressStore } from "../../store/UserModuleProgressStore";
 import { UserStore } from "../../store/UserStore";
 import { UserVocabularyProgressStore } from "../../store/UserVocabularyProgressStore";
 import { selectExercises } from "../../util/ExerciseSelector";
+import { ConjugationGlossResolver } from "../../util/ConjugationGlossResolver";
+import { VocabularyItemStore } from "../../store/VocabularyItemStore";
 
 /**
  * Thrown when an active (un-submitted) Level Test attempt already exists for the user + level.
@@ -153,7 +155,9 @@ export class StartLevelTest extends TotoDelegate<StartLevelTestRequest, StartLev
 
         // Return the full exercise objects — identical payload/shape to a practice session, since the
         // frontend reuses the same exercise components.
-        return { attemptId, cefrLevel, exercises: selected, startedAt };
+        const exercises = await new ConjugationGlossResolver({ vocabularyStore: new VocabularyItemStore(db) }).resolve(selected);
+
+        return { attemptId, cefrLevel, exercises, startedAt };
     }
 }
 

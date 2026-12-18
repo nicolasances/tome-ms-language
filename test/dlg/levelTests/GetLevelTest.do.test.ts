@@ -2,6 +2,7 @@ import { assert } from "chai";
 import { ObjectId } from "mongodb";
 import { GetLevelTest } from "../../../src/dlg/levelTests/GetLevelTest";
 import { Exercise } from "../../../src/model/Exercise";
+import { withVocabularyCollection, makeVerbItem } from "../../helpers/withVocabularyCollection";
 
 function makeExerciseBSON(id: string): any {
     return new Exercise({ id, moduleId: null, type: "translation_active", prompt: `prompt-${id}`, answer: `answer-${id}`, vocabularyItemId: "v-1", grammarConceptId: null }).toBSON();
@@ -84,5 +85,17 @@ describe("GetLevelTest.do", () => {
 
             assert.equal(err.code, 403);
         }
+    });
+
+    it("populates promptTranslation with the verb gloss for conjugation drills", async () => {
+
+        const oid = new ObjectId();
+        const drill = new Exercise({ id: "ex-1", moduleId: null, type: "conjugation_drill", prompt: "at nå til enighed | present tense | de", answer: "når til enighed", vocabularyItemId: "vocab-1", grammarConceptId: null }).toBSON();
+        const config = withVocabularyCollection(makeMockConfig(makeAttemptBSON(oid, { exerciseIds: ["ex-1"] }), [drill]), [makeVerbItem("vocab-1", "to reach an agreement")]);
+        const delegate = new GetLevelTest({} as any, config);
+
+        const result = await delegate.do({ userId: "user-1", attemptId: oid.toString() }, {} as any);
+
+        assert.equal(result.exercises[0].promptTranslation, "to reach an agreement");
     });
 });

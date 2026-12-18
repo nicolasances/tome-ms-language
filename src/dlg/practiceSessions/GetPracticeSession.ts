@@ -4,6 +4,8 @@ import { ControllerConfig } from "../../Config";
 import { Exercise } from "../../model/Exercise";
 import { ExerciseStore } from "../../store/ExerciseStore";
 import { PracticeSessionStore } from "../../store/PracticeSessionStore";
+import { ConjugationGlossResolver } from "../../util/ConjugationGlossResolver";
+import { VocabularyItemStore } from "../../store/VocabularyItemStore";
 
 export class GetPracticeSession extends TotoDelegate<GetPracticeSessionRequest, GetPracticeSessionResponse> {
 
@@ -39,7 +41,8 @@ export class GetPracticeSession extends TotoDelegate<GetPracticeSessionRequest, 
 
         const exerciseStore = new ExerciseStore(db);
 
-        const exercises = await exerciseStore.findByIds(session.exerciseIds);
+        const storedExercises = await exerciseStore.findByIds(session.exerciseIds);
+        const exercises = await new ConjugationGlossResolver({ vocabularyStore: new VocabularyItemStore(db) }).resolve(storedExercises);
 
         return {
             sessionId: session.id!,

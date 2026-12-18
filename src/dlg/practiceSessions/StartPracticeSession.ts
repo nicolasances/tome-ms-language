@@ -12,6 +12,8 @@ import { UserModuleProgressStore } from "../../store/UserModuleProgressStore";
 import { UserVocabularyProgressStore } from "../../store/UserVocabularyProgressStore";
 import { selectExercises } from "../../util/ExerciseSelector";
 import { exercisesAtRung, linkedItemIdOf } from "../../util/PracticeRungs";
+import { ConjugationGlossResolver } from "../../util/ConjugationGlossResolver";
+import { VocabularyItemStore } from "../../store/VocabularyItemStore";
 
 /**
  * Type-progression order for exercises within a practice session (F10).
@@ -144,10 +146,12 @@ export class StartPracticeSession extends TotoDelegate<StartPracticeSessionReque
 
         await userModuleProgressStore.transitionStatus(userId, req.moduleId, "in_progress");
 
+        const exercises = await new ConjugationGlossResolver({ vocabularyStore: new VocabularyItemStore(db) }).resolve(combined);
+
         return {
             sessionId,
             moduleId: req.moduleId,
-            exercises: combined,
+            exercises,
             currentRung,
             startedAt: now,
         };

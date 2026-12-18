@@ -5,6 +5,8 @@ import { Exercise } from "../../model/Exercise";
 import { ExerciseStore } from "../../store/ExerciseStore";
 import { ModuleTestAttemptStore } from "../../store/ModuleTestAttemptStore";
 import { TestAnswer } from "../../model/ModuleTestAttempt";
+import { ConjugationGlossResolver } from "../../util/ConjugationGlossResolver";
+import { VocabularyItemStore } from "../../store/VocabularyItemStore";
 
 /**
  * Returns the current state of a Module Test attempt for resume after an app close (F11).
@@ -45,7 +47,8 @@ export class GetModuleTest extends TotoDelegate<GetModuleTestRequest, GetModuleT
         if (attempt.userId !== req.userId) throw new ValidationError(403, "Attempt does not belong to the specified user");
 
         const exerciseStore = new ExerciseStore(db);
-        const exercises = await exerciseStore.findByIds(attempt.exerciseIds);
+        const storedExercises = await exerciseStore.findByIds(attempt.exerciseIds);
+        const exercises = await new ConjugationGlossResolver({ vocabularyStore: new VocabularyItemStore(db) }).resolve(storedExercises);
 
         return {
             attemptId: attempt.id!,
