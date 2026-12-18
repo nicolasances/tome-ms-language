@@ -2,6 +2,7 @@ import { assert } from "chai";
 import { ObjectId } from "mongodb";
 import { GetModuleTest } from "../../../src/dlg/moduleTests/GetModuleTest";
 import { Exercise } from "../../../src/model/Exercise";
+import { withVocabularyCollection, makeVerbItem } from "../../helpers/withVocabularyCollection";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -155,5 +156,17 @@ describe("GetModuleTest.do", () => {
 
             assert.equal(err.code, 403);
         }
+    });
+
+    it("populates promptTranslation with the verb gloss for conjugation drills", async () => {
+
+        const oid = new ObjectId();
+        const drill = new Exercise({ id: "ex-1", moduleId: "mod-1", type: "conjugation_drill", prompt: "at nå til enighed | present tense | de", answer: "når til enighed", vocabularyItemId: "vocab-1", grammarConceptId: null }).toBSON();
+        const config = withVocabularyCollection(makeMockConfig(makeAttemptBSON(oid, { exerciseIds: ["ex-1"] }), [drill]), [makeVerbItem("vocab-1", "to reach an agreement")]);
+        const delegate = new GetModuleTest({} as any, config);
+
+        const result = await delegate.do({ userId: "user-1", attemptId: oid.toString() }, {} as any);
+
+        assert.equal(result.exercises[0].promptTranslation, "to reach an agreement");
     });
 });

@@ -5,6 +5,8 @@ import { Exercise } from "../../model/Exercise";
 import { TestAnswer } from "../../model/ModuleTestAttempt";
 import { ExerciseStore } from "../../store/ExerciseStore";
 import { LevelTestAttemptStore } from "../../store/LevelTestAttemptStore";
+import { ConjugationGlossResolver } from "../../util/ConjugationGlossResolver";
+import { VocabularyItemStore } from "../../store/VocabularyItemStore";
 
 /**
  * Returns the current state of a Level Test attempt for resume after an app close (F21).
@@ -50,7 +52,8 @@ export class GetLevelTest extends TotoDelegate<GetLevelTestRequest, GetLevelTest
         if (attempt.userId !== req.userId) throw new ValidationError(403, "Attempt does not belong to the specified user");
 
         const exerciseStore = new ExerciseStore(db);
-        const exercises = await exerciseStore.findByIds(attempt.exerciseIds);
+        const storedExercises = await exerciseStore.findByIds(attempt.exerciseIds);
+        const exercises = await new ConjugationGlossResolver({ vocabularyStore: new VocabularyItemStore(db) }).resolve(storedExercises);
 
         return {
             attemptId: attempt.id!,

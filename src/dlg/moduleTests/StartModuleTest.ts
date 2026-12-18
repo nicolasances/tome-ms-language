@@ -11,6 +11,8 @@ import { UserGrammarConceptProgressStore } from "../../store/UserGrammarConceptP
 import { UserModuleProgressStore } from "../../store/UserModuleProgressStore";
 import { UserVocabularyProgressStore } from "../../store/UserVocabularyProgressStore";
 import { selectExercises } from "../../util/ExerciseSelector";
+import { ConjugationGlossResolver } from "../../util/ConjugationGlossResolver";
+import { VocabularyItemStore } from "../../store/VocabularyItemStore";
 
 /**
  * Thrown when an active (un-submitted) test attempt already exists for the user + module.
@@ -172,7 +174,9 @@ export class StartModuleTest extends TotoDelegate<StartModuleTestRequest, StartM
 
         // Return the full exercise objects — identical payload/shape to a practice session, since the
         // frontend reuses the same exercise components (multiple_choice needs both `answer` and `distractors`).
-        return { attemptId, moduleId: req.moduleId, exercises: selected, startedAt };
+        const exercises = await new ConjugationGlossResolver({ vocabularyStore: new VocabularyItemStore(db) }).resolve(selected);
+
+        return { attemptId, moduleId: req.moduleId, exercises, startedAt };
     }
 }
 

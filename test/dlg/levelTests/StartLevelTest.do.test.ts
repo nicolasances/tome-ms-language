@@ -5,6 +5,7 @@ import { Exercise } from "../../../src/model/Exercise";
 import { Module } from "../../../src/model/Module";
 import { User } from "../../../src/model/User";
 import { UserModuleProgress } from "../../../src/model/UserModuleProgress";
+import { withVocabularyCollection, makeVerbItem } from "../../helpers/withVocabularyCollection";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -222,5 +223,16 @@ describe("StartLevelTest.do", () => {
 
             assert.equal(err.code, 404);
         }
+    });
+
+    it("populates promptTranslation with the verb gloss for conjugation drills", async () => {
+
+        const drill = new Exercise({ id: "ex-cd", moduleId: null, type: "conjugation_drill", prompt: "at nå til enighed | present tense | de", answer: "når til enighed", vocabularyItemId: "v-1", grammarConceptId: null });
+        const { config } = makeMockConfig({ exercises: [drill] });
+        const delegate = new StartLevelTest({} as any, withVocabularyCollection(config, [makeVerbItem("v-1", "to reach an agreement")]));
+
+        const result = await delegate.do({ userId: "user-1", now: NOW }, {} as any);
+
+        assert.equal(result.exercises[0].promptTranslation, "to reach an agreement");
     });
 });
